@@ -1,0 +1,178 @@
+.page {
+  width: 100%;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0 3rem;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  text-align: center;
+}
+
+.arrow {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+  font-size: 1.5rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+}
+
+.arrow:disabled {
+  opacity: 0.25;
+  box-shadow: none;
+}
+
+.today {
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border: 2px solid var(--primary);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.settings {
+  position: absolute;
+  top: 0.25rem;
+  right: 0;
+  padding: 0.5rem;
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.banner {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #ffebe9;
+  color: var(--danger);
+  font-weight: 600;
+  text-align: center;
+}
+
+.empty {
+  text-align: center;
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.emptyLink {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  border-radius: 1rem;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
+  overflow: hidden;
+}
+
+.table th,
+.table td {
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.periodHead {
+  width: 5.5rem;
+  font-size: 1rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.table .nameCell {
+  padding-left: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.details {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.checkCell {
+  text-align: center;
+}
+
+.check {
+  width: 4rem;
+  height: 4rem;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1;
+  border: 3px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: #fff;
+}
+
+.check.done {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.readOnly .check {
+  opacity: 0.4;
+}
+
+@media (max-width: 40rem) {
+  .header {
+    padding: 0 2.5rem;
+  }
+  .title {
+    font-size: 1.4rem;
+  }
+  .periodHead {
+    width: 4.25rem;
+    font-size: 0.8rem;
+  }
+  .check {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+}
