@@ -1,9 +1,9 @@
-"""Generate the PWA icons (blue rounded square with a white cross) without dependencies."""
+"""Generate the PWA icons (orange square with a white cross) without dependencies."""
 import struct
 import zlib
 from pathlib import Path
 
-BLUE = (31, 111, 235)
+ORANGE = (240, 128, 32)
 WHITE = (255, 255, 255)
 OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "icons"
 
@@ -14,7 +14,7 @@ def pixel(x: int, y: int, size: int) -> tuple[int, int, int]:
     arm, half = size * 0.30, size * 0.09
     if (abs(x - c) <= half and abs(y - c) <= arm) or (abs(y - c) <= half and abs(x - c) <= arm):
         return WHITE
-    return BLUE
+    return ORANGE
 
 
 def write_png(path: Path, size: int) -> None:

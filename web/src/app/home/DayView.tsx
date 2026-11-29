@@ -72,7 +72,8 @@ export default function DayView() {
     return () => clearTimeout(timer);
   }, [banner]);
 
-  const readOnly = date > today;
+  // Only today can be ticked; past and future days are read-only.
+  const readOnly = date !== today;
   // Only data loaded for the displayed date is shown: never yesterday's ticks under today's title.
   const view = visibleDayData(data, date);
 
@@ -110,7 +111,6 @@ export default function DayView() {
           <button
             className={styles.arrow}
             onClick={() => setDate(addDays(date, -1))}
-            disabled={date <= today}
             aria-label="Jour précédent"
           >
             ◀

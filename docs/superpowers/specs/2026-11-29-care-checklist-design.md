@@ -20,7 +20,7 @@ reminder ("did I already take it?"). The list is managed from the same app, eith
 ## Non-goals (v1)
 
 - Notifications / alarms.
-- History of past days (navigation never goes before today).
+- Editing past days (they can be viewed, read-only).
 - "Overdue" highlighting (would need period time boundaries; candidate for later).
 - Multiple users / patients, roles, audit trail.
 - Offline check-ins (the app needs the server to save a status).

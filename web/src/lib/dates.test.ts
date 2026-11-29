@@ -32,6 +32,12 @@ describe("isEditableDate", () => {
     expect(isEditableDate("2026-11-29", "2026-11-29")).toBe(true);
     expect(isEditableDate("2026-11-30", "2026-11-29")).toBe(true);
   });
+  test("accepts yesterday (device behind server around midnight)", () => {
+    expect(isEditableDate("2026-11-28", "2026-11-29")).toBe(true);
+  });
+  test("rejects past days beyond that tolerance (past days are read-only)", () => {
+    expect(isEditableDate("2026-11-27", "2026-11-29")).toBe(false);
+  });
   test("rejects two days ahead", () => {
     expect(isEditableDate("2026-12-01", "2026-11-29")).toBe(false);
   });

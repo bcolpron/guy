@@ -27,9 +27,12 @@ export function addDays(iso: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Checks can be changed up to the server's tomorrow (absorbs device/server clock skew). */
+/**
+ * Only "today" can be changed; past and future days are read-only.
+ * One day of tolerance each way absorbs device/server clock skew around midnight.
+ */
 export function isEditableDate(date: string, serverToday: string): boolean {
-  return date <= addDays(serverToday, 1);
+  return date >= addDays(serverToday, -1) && date <= addDays(serverToday, 1);
 }
 
 const titleFormat = new Intl.DateTimeFormat("fr-CA", {

@@ -129,6 +129,13 @@ describe("checks", () => {
     expect((await checks.PUT(req("/api/checks", "PUT", { ...body, date: addDays(todayIso(), 1) }))).status).toBe(204);
   });
 
+  test("PUT /api/checks for today - 2 days → 400 (past days are read-only)", async () => {
+    const a = await create("A");
+    const body = { careItemId: a.id, period: "morning", done: true, date: addDays(todayIso(), -2) };
+
+    expect((await checks.PUT(req("/api/checks", "PUT", body))).status).toBe(400);
+  });
+
   test("GET /api/checks without a valid date → 400", async () => {
     expect((await checks.GET(req("/api/checks"))).status).toBe(400);
     expect((await checks.GET(req("/api/checks?date=hier"))).status).toBe(400);
