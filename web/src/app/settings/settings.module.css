@@ -15,9 +15,6 @@
 }
 
 .back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
   position: absolute;
   left: 0;
   padding: 0.5rem;
@@ -213,11 +210,13 @@
 }
 
 .icon {
+  /* Centre the glyph exactly: no UA padding (Safari adds some), line box = glyph size. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3rem;
   padding: 0;
+  line-height: 1;
+  width: 3rem;
   font-size: 1.3rem;
   border: 2px solid var(--border);
   background: var(--surface);

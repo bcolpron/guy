@@ -27,14 +27,13 @@
   text-align: center;
 }
 
-.arrow,
-.check {
+.arrow {
+  /* Centre the glyph exactly: no UA padding (Safari adds some), line box = glyph size. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.arrow {
+  padding: 0;
+  line-height: 1;
   width: 3.5rem;
   height: 3.5rem;
   flex: none;
@@ -147,11 +146,16 @@
 }
 
 .check {
+  /* Centre the glyph exactly: no UA padding (Safari adds some), line box = glyph size. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
   width: 4rem;
   height: 4rem;
   font-size: 2.2rem;
   font-weight: 700;
-  line-height: 1;
   border: 3px solid var(--border);
   border-radius: 1rem;
   background: var(--surface);
