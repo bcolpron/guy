@@ -101,7 +101,7 @@
   /* Name column first: it gets its natural (one-line) width, at least 40%. Each period column gets
      up to 15% of what is left, never less than a check box. Rows share the columns via subgrid. */
   display: grid;
-  grid-template-columns: minmax(max-content, 40fr) repeat(4, minmax(5rem, 15fr));
+  grid-template-columns: minmax(max-content, 40fr) repeat(4, minmax(4.6rem, 15fr));
   width: 100%;
   background: var(--surface);
   border-radius: 1rem;
@@ -145,7 +145,7 @@
   padding-left: 1rem;
   overflow-wrap: anywhere;
   /* A very long name wraps rather than squeezing the period columns below a check box. */
-  max-width: calc(min(100vw, 64rem) - 23rem);
+  max-width: calc(min(100vw, 64rem) - 21rem);
 }
 
 .name {
@@ -166,9 +166,9 @@
   justify-content: center;
   padding: 0;
   line-height: 1;
-  width: 4rem;
-  height: 4rem;
-  font-size: 2.2rem;
+  width: 3.55rem;
+  height: 3.55rem;
+  font-size: 2rem;
   font-weight: 700;
   border: 3px solid var(--border);
   border-radius: 1rem;
@@ -184,11 +184,7 @@
 .check.inProgress {
   border-color: var(--pending);
   background: var(--pending);
-}
-
-/* N (steps done) at the check mark's size, "/M" smaller. */
-.stepsTotal {
-  font-size: 0.45em;
+  font-size: 1.5rem;
 }
 
 /* The box stays vertically centred (aligned with its row) whether or not a follow-up text sits below it:
@@ -264,6 +260,9 @@
     font-size: 1.4rem;
     border-width: 2px;
     border-radius: 0.6rem;
+  }
+  .check.inProgress {
+    font-size: 1rem;
   }
   .followUp {
     font-size: 0.6rem;

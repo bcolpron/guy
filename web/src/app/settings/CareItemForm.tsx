@@ -37,6 +37,12 @@ export function CareItemForm({ initial, onSave, onCancel }: Props) {
     setFollowUps(followUps.map((f, i) => (i === index ? { ...f, ...change } : f)));
   }
 
+  function moveFollowUp(index: number, delta: -1 | 1) {
+    const next = [...followUps];
+    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+    setFollowUps(next);
+  }
+
   function toggleFollowUpPeriod(index: number, period: Period) {
     const current = followUps[index].periods;
     updateFollowUp(index, {
@@ -124,6 +130,24 @@ export function CareItemForm({ initial, onSave, onCancel }: Props) {
               aria-label={`Suivi ${index + 1}`}
               onChange={(e) => updateFollowUp(index, { text: e.target.value })}
             />
+            <button
+              type="button"
+              className={styles.icon}
+              onClick={() => moveFollowUp(index, -1)}
+              disabled={index === 0}
+              aria-label="Monter le suivi"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className={styles.icon}
+              onClick={() => moveFollowUp(index, 1)}
+              disabled={index === followUps.length - 1}
+              aria-label="Descendre le suivi"
+            >
+              ↓
+            </button>
             <button
               type="button"
               className={styles.secondary}

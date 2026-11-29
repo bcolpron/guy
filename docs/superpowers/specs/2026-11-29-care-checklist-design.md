@@ -145,7 +145,7 @@ from an item leaves stale checks harmlessly ignored.
 - Back link to home ("← Retour").
 - List of care items in display order, each with edit, delete, move up / move down.
 - Add / edit form: name, details (textarea), four period toggles, follow-ups (text + toggles for
-  the item's periods, remove, "+ Ajouter un suivi"); validation: name required, at least one
+  the item's periods, move up / down, remove, "+ Ajouter un suivi"); validation: name required, at least one
   period, each follow-up has a text and at least one period. Unticking an item period removes it
   from its follow-ups.
 - Delete asks for an in-page confirmation (no `window.confirm`).
