@@ -74,16 +74,6 @@
   opacity: 0.2;
 }
 
-.offline {
-  margin: 0 0 1rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  background: #fff4e5;
-  color: var(--pending-text);
-  font-weight: 600;
-  text-align: center;
-}
-
 .banner {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;

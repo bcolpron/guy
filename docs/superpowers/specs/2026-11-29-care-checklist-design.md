@@ -153,8 +153,8 @@ from an item leaves stale checks harmlessly ignored.
 ### Offline mode (degraded)
 
 - The last data received (care items + the day's checks) is kept in `localStorage`; without a
-  connection the home page shows it, with a notice "Hors ligne — les cases cochées sont gardées
-  sur cet appareil", and the menu (settings) is disabled.
+  connection the home page shows it, silently (not a critical app: no notice), and the menu
+  (settings) is disabled.
 - Every tap goes to an outbox in `localStorage` first (latest value per box), then is sent; offline
   it stays queued (and shown, also after an app restart) and is sent when the server answers again
   (retry every 15 s and on the `online` event), before data is reloaded. Sends are serialised so

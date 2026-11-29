@@ -187,8 +187,6 @@ export default function DayView() {
         )}
       </header>
 
-      {offline && <p className={styles.offline}>Hors ligne — les cases cochées sont gardées sur cet appareil</p>}
-
       {banner && (
         <p className={styles.banner} role="alert">
           {banner}
