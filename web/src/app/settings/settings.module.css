@@ -110,6 +110,13 @@
   color: var(--primary);
 }
 
+.itemFollowUp {
+  margin-top: 0.2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--pending-text);
+}
+
 .itemActions {
   display: flex;
   flex-wrap: wrap;
@@ -165,6 +172,45 @@
   border-color: var(--primary);
   background: var(--primary);
   color: #fff;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.followUp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.followUpRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.followUpText {
+  flex: 1;
+  min-width: 0;
+}
+
+.addFollowUp {
+  min-height: 3rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border: 2px dashed var(--pending);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--pending-text);
+}
+
+.addFollowUp:disabled {
+  opacity: 0.35;
 }
 
 .error {

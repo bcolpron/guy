@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, formatDateTitle, todayIso } from "@/lib/dates";
+import type { CareItem } from "@/lib/careItems";
 import { PERIOD_LABELS, PERIODS, type Period } from "@/lib/periods";
+import { followUpsFor, nextSteps, stepCount } from "@/lib/steps";
 import { ApiError, fetchCareItems, fetchChecks, putCheck } from "./api";
 import { checkKey, pendingKey, toDayData, visibleDayData, type DayData, type PendingToggles } from "./dayState";
 import { MenuIcon } from "./MenuIcon";
@@ -79,28 +81,30 @@ export default function DayView() {
   // Only data loaded for the displayed date is shown: never yesterday's ticks under today's title.
   const view = visibleDayData(data, date);
 
-  async function toggle(careItemId: number, period: Period) {
+  /** One tap = one step (the care, then each follow-up); a tap on a completed box empties it. */
+  async function tap(item: CareItem, period: Period) {
     if (readOnly || !view) return;
-    const key = checkKey(careItemId, period);
-    const pKey = pendingKey(date, careItemId, period);
-    const done = !view.checks.has(key);
-    const apply = (value: boolean) =>
+    const key = checkKey(item.id, period);
+    const pKey = pendingKey(date, item.id, period);
+    const before = view.steps.get(key) ?? 0;
+    const after = nextSteps(before, stepCount(item, period));
+    const apply = (value: number) =>
       setData((current) => {
         if (!current || current.date !== date) return current;
-        const checks = new Set(current.checks);
-        if (value) checks.add(key);
-        else checks.delete(key);
-        return { ...current, checks };
+        const steps = new Map(current.steps);
+        if (value > 0) steps.set(key, value);
+        else steps.delete(key);
+        return { ...current, steps };
       });
 
-    pending.current.set(pKey, done);
-    apply(done);
+    pending.current.set(pKey, after);
+    apply(after);
     try {
-      await putCheck({ date, careItemId, period, done });
+      await putCheck({ date, careItemId: item.id, period, steps: after });
       pending.current.delete(pKey);
     } catch (error) {
       pending.current.delete(pKey);
-      apply(!done);
+      apply(before);
       setBanner("Non enregistré — vérifiez la connexion");
       if (error instanceof ApiError && error.status === 404) load(date);
     }
@@ -181,18 +185,24 @@ export default function DayView() {
                 </td>
                 {PERIODS.map((period) => {
                   if (!item.periods.includes(period)) return <td key={period} />;
-                  const done = view.checks.has(checkKey(item.id, period));
+                  const total = stepCount(item, period);
+                  const steps = Math.min(view.steps.get(checkKey(item.id, period)) ?? 0, total);
+                  const done = steps === total;
+                  const inProgress = steps > 0 && !done;
+                  // The follow-up still to do, shown under the box until the period is complete.
+                  const nextFollowUp = inProgress ? followUpsFor(item, period)[steps - 1] : null;
                   return (
-                    <td key={period}>
+                    <td key={period} className={styles.checkCell}>
                       <button
-                        className={`${styles.check} ${done ? styles.done : ""}`}
-                        onClick={() => toggle(item.id, period)}
+                        className={`${styles.check} ${done ? styles.done : ""} ${inProgress ? styles.inProgress : ""}`}
+                        onClick={() => tap(item, period)}
                         disabled={readOnly}
                         aria-pressed={done}
                         aria-label={`${item.name} — ${PERIOD_LABELS[period]}`}
                       >
-                        {done ? "✓" : ""}
+                        {done ? "✓" : inProgress ? `${steps}/${total}` : ""}
                       </button>
+                      {nextFollowUp && <div className={styles.followUp}>{nextFollowUp.text}</div>}
                     </td>
                   );
                 })}

@@ -28,8 +28,11 @@ HTTPS is mandatory for a PWA (service worker). The ISP blocks inbound ports 80 a
 ## Features
 
 - **Home**: today's date, one row per care item, one large check box per scheduled period
-  (Matin, Midi, Souper, Coucher). Navigate to future days (read-only), back to "Aujourd'hui".
-- **Settings** (gear icon): add, edit, delete and reorder care items.
+  (Matin, Midi, Souper, Coucher). Day navigation is hidden for now (`DATE_NAVIGATION` flag).
+- **Follow-ups** (suivis): a care item can have follow-up steps for some of its periods; each tap
+  is one step, shown as `N/M` on orange with the next follow-up's text, green ✓ when all are done.
+- **Settings** (hamburger icon, top-left): add, edit, delete and reorder care items and their
+  follow-ups.
 - **Access code**: typed once per device, remembered for 400 days (renewed on each use).
 
 ## Layout

@@ -181,6 +181,36 @@
   background: var(--success);
 }
 
+.check.inProgress {
+  border-color: var(--pending);
+  background: var(--pending);
+  font-size: 1.4rem;
+}
+
+/* The box stays vertically centred (aligned with its row) whether or not a follow-up text sits below it:
+   equal flexible rows above and below, the text in the lower one. */
+.table .checkCell {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  row-gap: 0.35rem;
+}
+
+.checkCell .check {
+  grid-row: 2;
+}
+
+.followUp {
+  grid-row: 3;
+  align-self: start;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--pending-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .readOnly .check {
   opacity: 0.4;
 }
@@ -230,5 +260,11 @@
     font-size: 1.4rem;
     border-width: 2px;
     border-radius: 0.6rem;
+  }
+  .check.inProgress {
+    font-size: 0.9rem;
+  }
+  .followUp {
+    font-size: 0.6rem;
   }
 }

@@ -26,7 +26,7 @@ export const fetchCareItems = () => call<CareItem[]>("/api/care-items");
 
 export const fetchChecks = (date: string) => call<Check[]>(`/api/checks?date=${date}`);
 
-export const putCheck = (body: Check & { date: string; done: boolean }) =>
+export const putCheck = (body: Check & { date: string }) =>
   call<void>("/api/checks", { method: "PUT", body: JSON.stringify(body) });
 
 export const createCareItem = (input: CareItemInput) =>

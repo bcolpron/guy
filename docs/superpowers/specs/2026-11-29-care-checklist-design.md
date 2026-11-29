@@ -61,19 +61,26 @@ Owner picked A.
   `bedtime` (Coucher).
 - **Care item**: `name` (required), `details` (optional short text), `periods` (non-empty
   subset of the four), `position` (display order).
-- **Check**: `(date, careItemId, period)` marked done. Date is the device's local calendar date
-  (`YYYY-MM-DD`). Presence of the row = done; unticking deletes it.
+- **Follow-up** (`suivi`): optional ordered steps of a care item (max 5), each with a `text` and a
+  non-empty subset of the item's periods. For a period, the step count M = 1 (the care) + the
+  follow-ups that apply to that period.
+- **Check**: `(date, careItemId, period)` with `steps` done (1..M). Date is the device's local
+  calendar date (`YYYY-MM-DD`). No row = 0 steps; steps = M = done (green); a value above the
+  current M (follow-up removed since) counts as done.
 
 ### Storage (SQLite)
 
 ```
 care_item(id INTEGER PK, name TEXT NOT NULL, details TEXT, periods TEXT NOT NULL,
+          follow_ups TEXT NOT NULL DEFAULT '[]' /* JSON [{text, periods}] */,
           position INTEGER NOT NULL, created_at TEXT NOT NULL)
 care_check(date TEXT NOT NULL, care_item_id INTEGER NOT NULL REFERENCES care_item ON DELETE CASCADE,
-           period TEXT NOT NULL, done_at TEXT NOT NULL, PRIMARY KEY(date, care_item_id, period))
+           period TEXT NOT NULL, steps INTEGER NOT NULL DEFAULT 1, done_at TEXT NOT NULL,
+           PRIMARY KEY(date, care_item_id, period))
 ```
 
-Schema created at startup (`CREATE TABLE IF NOT EXISTS`). DB file at `/data/guy.db` on a named
+Schema created at startup (`CREATE TABLE IF NOT EXISTS`); columns added later (`follow_ups`,
+`steps`) are added by `ALTER TABLE` when missing (existing checks = 1 step = done). DB file at `/data/guy.db` on a named
 volume. Deleting a care item deletes its checks (no history is ever shown). Removing a period
 from an item leaves stale checks harmlessly ignored.
 
@@ -83,8 +90,9 @@ from an item leaves stale checks harmlessly ignored.
 - `GET /api/care-items` → ordered list.
 - `POST /api/care-items`, `PUT /api/care-items/:id`, `DELETE /api/care-items/:id`.
 - `POST /api/care-items/reorder` `{ ids: [...] }`.
-- `GET /api/checks?date=YYYY-MM-DD` → list of `{ careItemId, period }`.
-- `PUT /api/checks` `{ date, careItemId, period, done }` → idempotent set/unset; rejected for
+- `GET /api/checks?date=YYYY-MM-DD` → list of `{ careItemId, period, steps }`.
+- `PUT /api/checks` `{ date, careItemId, period, steps }` → idempotent set (0 = clear, capped to
+  M); `done: boolean` is still accepted from older cached clients (true = all steps); rejected for
   dates after "today" ± 1 day tolerance (future days are read-only; tolerance absorbs
   device/server timezone skew).
 
@@ -119,6 +127,9 @@ from an item leaves stale checks harmlessly ignored.
 - Hamburger icon top-left, discreet, links to `/settings`.
 - Rows = care items (name, details smaller and paler); columns = 4 periods; a large tap target
   only where the item is scheduled. Ticked = green with ✓.
+- Follow-ups: each tap is one step. With no follow-up, one tap = green ✓. Otherwise the box shows
+  `N/M` on orange and, under it in the cell, the text of the next follow-up to do; the last tap
+  turns it green ✓ (no text). A tap on a green box empties it.
 - Column widths: the name column has priority (its one-line width, at least 40%); each period
   column takes up to 15% of the rest, never less than a check box.
 - Future days: read-only (boxes visible but not tappable, visually muted).
@@ -133,8 +144,10 @@ from an item leaves stale checks harmlessly ignored.
 
 - Back link to home ("← Retour").
 - List of care items in display order, each with edit, delete, move up / move down.
-- Add / edit form: name, details (textarea), four period toggles; validation: name required,
-  at least one period.
+- Add / edit form: name, details (textarea), four period toggles, follow-ups (text + toggles for
+  the item's periods, remove, "+ Ajouter un suivi"); validation: name required, at least one
+  period, each follow-up has a text and at least one period. Unticking an item period removes it
+  from its follow-ups.
 - Delete asks for an in-page confirmation (no `window.confirm`).
 
 ### PWA

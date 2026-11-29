@@ -108,6 +108,11 @@ export default function SettingsView() {
               <div className={styles.itemName}>{item.name}</div>
               {item.details && <div className={styles.itemDetails}>{item.details}</div>}
               <div className={styles.itemPeriods}>{item.periods.map((p) => PERIOD_LABELS[p]).join(" · ")}</div>
+              {item.followUps.map((followUp, index) => (
+                <div key={index} className={styles.itemFollowUp}>
+                  Suivi : {followUp.text} ({followUp.periods.map((p) => PERIOD_LABELS[p]).join(" · ")})
+                </div>
+              ))}
             </div>
 
             {confirmingDelete === item.id ? (

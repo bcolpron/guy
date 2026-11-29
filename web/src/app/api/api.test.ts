@@ -84,25 +84,56 @@ describe("care items", () => {
 });
 
 describe("checks", () => {
-  test("PUT /api/checks then GET /api/checks returns the check", async () => {
+  test("PUT /api/checks then GET /api/checks returns the steps done", async () => {
     const a = await create("A");
     const date = todayIso();
 
-    const put = await checks.PUT(req("/api/checks", "PUT", { date, careItemId: a.id, period: "morning", done: true }));
+    const put = await checks.PUT(req("/api/checks", "PUT", { date, careItemId: a.id, period: "morning", steps: 1 }));
     expect(put.status).toBe(204);
     expect(await (await checks.GET(req(`/api/checks?date=${date}`))).json()).toEqual([
-      { careItemId: a.id, period: "morning" },
+      { careItemId: a.id, period: "morning", steps: 1 },
     ]);
   });
 
-  test("PUT /api/checks with malformed date, unknown period, non-boolean done or unscheduled period → 400", async () => {
+  test("a care item with a follow-up takes two steps; a client still sending done: true completes it", async () => {
+    const response = await items.POST(
+      req("/api/care-items", "POST", {
+        name: "Pompe",
+        periods: ["morning", "supper"],
+        followUps: [{ text: "rincer", periods: ["morning"] }],
+      }),
+    );
+    expect(response.status).toBe(201);
+    const pump = (await response.json()) as { id: number; followUps: unknown };
+    expect(pump.followUps).toEqual([{ text: "rincer", periods: ["morning"] }]);
+    const date = todayIso();
+
+    await checks.PUT(req("/api/checks", "PUT", { date, careItemId: pump.id, period: "morning", steps: 1 }));
+    await checks.PUT(req("/api/checks", "PUT", { date, careItemId: pump.id, period: "supper", done: true }));
+    expect(await (await checks.GET(req(`/api/checks?date=${date}`))).json()).toEqual([
+      { careItemId: pump.id, period: "morning", steps: 1 },
+      { careItemId: pump.id, period: "supper", steps: 1 },
+    ]);
+
+    await checks.PUT(req("/api/checks", "PUT", { date, careItemId: pump.id, period: "morning", done: true }));
+    await checks.PUT(req("/api/checks", "PUT", { date, careItemId: pump.id, period: "supper", done: false }));
+    expect(await (await checks.GET(req(`/api/checks?date=${date}`))).json()).toEqual([
+      { careItemId: pump.id, period: "morning", steps: 2 },
+    ]);
+  });
+
+  test("PUT /api/checks with malformed date, unknown period, bad steps or unscheduled period → 400", async () => {
     const a = await create("A");
-    const base = { date: todayIso(), careItemId: a.id, period: "morning", done: true };
+    const base = { date: todayIso(), careItemId: a.id, period: "morning", steps: 1 };
 
     for (const body of [
       { ...base, date: "2026-13-01" },
       { ...base, period: "lunch" },
-      { ...base, done: "yes" },
+      { ...base, steps: -1 },
+      { ...base, steps: 1.5 },
+      { ...base, steps: "1" },
+      { ...base, steps: undefined },
+      { ...base, steps: undefined, done: "yes" },
       { ...base, careItemId: "1" },
       { ...base, period: "noon" },
     ]) {
@@ -116,14 +147,14 @@ describe("checks", () => {
     await item.DELETE(req(`/api/care-items/${a.id}`, "DELETE"), ctx(a.id));
 
     const response = await checks.PUT(
-      req("/api/checks", "PUT", { date: todayIso(), careItemId: a.id, period: "morning", done: true }),
+      req("/api/checks", "PUT", { date: todayIso(), careItemId: a.id, period: "morning", steps: 1 }),
     );
     expect(response.status).toBe(404);
   });
 
   test("PUT /api/checks for today + 2 days → 400; today + 1 → 204", async () => {
     const a = await create("A");
-    const body = { careItemId: a.id, period: "morning", done: true };
+    const body = { careItemId: a.id, period: "morning", steps: 1 };
 
     expect((await checks.PUT(req("/api/checks", "PUT", { ...body, date: addDays(todayIso(), 2) }))).status).toBe(400);
     expect((await checks.PUT(req("/api/checks", "PUT", { ...body, date: addDays(todayIso(), 1) }))).status).toBe(204);
@@ -131,7 +162,7 @@ describe("checks", () => {
 
   test("PUT /api/checks for today - 2 days → 400 (past days are read-only)", async () => {
     const a = await create("A");
-    const body = { careItemId: a.id, period: "morning", done: true, date: addDays(todayIso(), -2) };
+    const body = { careItemId: a.id, period: "morning", steps: 1, date: addDays(todayIso(), -2) };
 
     expect((await checks.PUT(req("/api/checks", "PUT", body))).status).toBe(400);
   });
