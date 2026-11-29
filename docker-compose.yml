@@ -32,6 +32,15 @@ services:
       - traefik.http.routers.app.rule=Host(`${DUCKDNS_SUBDOMAIN:?DUCKDNS_SUBDOMAIN is required}.duckdns.org`)
       - traefik.http.routers.app.entrypoints=websecure
       - traefik.http.routers.app.tls.certresolver=duckdns
+      # Plain HTTP reaching port 8001 (any hostname) is redirected to the canonical HTTPS URL,
+      # so the certificate always matches.
+      - traefik.http.routers.http-redirect.rule=PathPrefix(`/`)
+      - traefik.http.routers.http-redirect.entrypoints=websecure
+      - traefik.http.routers.http-redirect.priority=1
+      - traefik.http.routers.http-redirect.middlewares=to-https
+      - traefik.http.middlewares.to-https.redirectregex.regex=^http://[^/]+(.*)
+      - traefik.http.middlewares.to-https.redirectregex.replacement=https://${DUCKDNS_SUBDOMAIN}.duckdns.org:8001$${1}
+      - traefik.http.middlewares.to-https.redirectregex.permanent=true
 
   # Keeps the DuckDNS record pointing at the current home public IP.
   duckdns:
