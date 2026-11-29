@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addDays, formatDateTitle, todayIso } from "@/lib/dates";
 import type { CareItem } from "@/lib/careItems";
 import { PERIOD_LABELS, PERIODS, type Period } from "@/lib/periods";
 import { followUpsFor, nextSteps, stepCount } from "@/lib/steps";
 import { ApiError, fetchCareItems, fetchChecks, putCheck } from "./api";
-import { checkKey, pendingKey, toDayData, visibleDayData, type DayData, type PendingToggles } from "./dayState";
+import { checkKey, pendingKey, toDayData, visibleDayData, type DayData } from "./dayState";
+import { createFlusher, deviceStorage, loadSnapshot, outbox, queueStep, saveSnapshot } from "./offlineStore";
 import { MenuIcon } from "./MenuIcon";
 import styles from "./DayView.module.css";
 
@@ -15,7 +16,9 @@ import styles from "./DayView.module.css";
 const DATE_NAVIGATION = false;
 const REFRESH_MS = 60_000;
 const RETRY_MS = 5_000;
+const OFFLINE_RETRY_MS = 15_000;
 const BANNER_MS = 6_000;
+const REJECTED = "Un changement n'a pas pu être enregistré";
 
 export default function DayView() {
   const [today, setToday] = useState(todayIso);
@@ -23,23 +26,47 @@ export default function DayView() {
   const [data, setData] = useState<DayData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
   const dateRef = useRef(date);
-  const pending = useRef<PendingToggles>(new Map());
+  // Taps are queued in the device's storage, then sent; without a connection they stay queued
+  // (and shown) until the server is reachable again.
+  const storage = useMemo(() => deviceStorage(), []);
+  const flush = useMemo(() => createFlusher(storage, putCheck), [storage]);
 
-  const load = useCallback(async (forDate: string) => {
-    try {
-      const [items, checks] = await Promise.all([fetchCareItems(), fetchChecks(forDate)]);
-      if (dateRef.current !== forDate) return; // the user moved to another day meanwhile
-      setData(toDayData(forDate, items, checks, pending.current));
-      setLoadFailed(false);
-    } catch (error) {
-      if (dateRef.current !== forDate) return;
-      if (!(error instanceof ApiError && error.status === 401)) setLoadFailed(true);
-    }
-  }, []);
+  const load = useCallback(
+    async (forDate: string) => {
+      try {
+        // Send queued taps first, so the data fetched below already includes them.
+        if (outbox(storage).size > 0) {
+          const result = await flush(todayIso());
+          if (result.rejected > 0) setBanner(REJECTED);
+        }
+        const [items, checks] = await Promise.all([fetchCareItems(), fetchChecks(forDate)]);
+        if (dateRef.current !== forDate) return; // the user moved to another day meanwhile
+        saveSnapshot(storage, { date: forDate, items, checks });
+        setData(toDayData(forDate, items, checks, outbox(storage)));
+        setLoadFailed(false);
+        setOffline(false);
+      } catch (error) {
+        if (dateRef.current !== forDate || (error instanceof ApiError && error.status === 401)) return;
+        // Offline: the last data received, plus the taps made since.
+        const snapshot = loadSnapshot(storage);
+        if (snapshot) {
+          const checks = snapshot.date === forDate ? snapshot.checks : [];
+          setData(toDayData(forDate, snapshot.items, checks, outbox(storage)));
+          setOffline(true);
+        } else {
+          setLoadFailed(true);
+        }
+      }
+    },
+    [storage, flush],
+  );
 
   useEffect(() => {
     dateRef.current = date;
+    // Data fetching: state is only set after the requests resolve.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load(date);
   }, [date, load]);
 
@@ -49,6 +76,18 @@ export default function DayView() {
     const timer = setTimeout(() => load(dateRef.current), RETRY_MS);
     return () => clearTimeout(timer);
   }, [loadFailed, load]);
+
+  // Offline: keep trying, and try at once when the device says the connection is back.
+  useEffect(() => {
+    if (!offline) return;
+    const retry = () => load(dateRef.current);
+    const timer = setInterval(retry, OFFLINE_RETRY_MS);
+    window.addEventListener("online", retry);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", retry);
+    };
+  }, [offline, load]);
 
   // Pick up changes made on another device, and roll over to the new day at midnight.
   useEffect(() => {
@@ -86,8 +125,7 @@ export default function DayView() {
     if (readOnly || !view) return;
     const key = checkKey(item.id, period);
     const pKey = pendingKey(date, item.id, period);
-    const before = view.steps.get(key) ?? 0;
-    const after = nextSteps(before, stepCount(item, period));
+    const after = nextSteps(view.steps.get(key) ?? 0, stepCount(item, period));
     const apply = (value: number) =>
       setData((current) => {
         if (!current || current.date !== date) return current;
@@ -97,25 +135,29 @@ export default function DayView() {
         return { ...current, steps };
       });
 
-    pending.current.set(pKey, after);
+    queueStep(storage, pKey, after);
     apply(after);
-    try {
-      await putCheck({ date, careItemId: item.id, period, steps: after });
-      pending.current.delete(pKey);
-    } catch (error) {
-      pending.current.delete(pKey);
-      apply(before);
-      setBanner("Non enregistré — vérifiez la connexion");
-      if (error instanceof ApiError && error.status === 404) load(date);
+    const result = await flush(today);
+    setOffline(result.offline);
+    if (result.rejected > 0) {
+      setBanner(REJECTED);
+      load(date);
     }
   }
 
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/settings" className={styles.menu} aria-label="Paramètres">
-          <MenuIcon />
-        </Link>
+        {offline ? (
+          // Settings cannot be changed offline.
+          <span className={`${styles.menu} ${styles.menuDisabled}`} aria-disabled="true" aria-label="Paramètres">
+            <MenuIcon />
+          </span>
+        ) : (
+          <Link href="/settings" className={styles.menu} aria-label="Paramètres">
+            <MenuIcon />
+          </Link>
+        )}
         <div className={styles.nav}>
           {DATE_NAVIGATION && (
             <button
@@ -144,6 +186,8 @@ export default function DayView() {
           </button>
         )}
       </header>
+
+      {offline && <p className={styles.offline}>Hors ligne — les cases cochées sont gardées sur cet appareil</p>}
 
       {banner && (
         <p className={styles.banner} role="alert">

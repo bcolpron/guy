@@ -23,7 +23,7 @@ reminder ("did I already take it?"). The list is managed from the same app, eith
 - Editing past days (they can be viewed, read-only).
 - "Overdue" highlighting (would need period time boundaries; candidate for later).
 - Multiple users / patients, roles, audit trail.
-- Offline check-ins (the app needs the server to save a status).
+- Changing settings offline.
 
 ## Anti-goals
 
@@ -150,11 +150,25 @@ from an item leaves stale checks harmlessly ignored.
   from its follow-ups.
 - Delete asks for an in-page confirmation (no `window.confirm`).
 
+### Offline mode (degraded)
+
+- The last data received (care items + the day's checks) is kept in `localStorage`; without a
+  connection the home page shows it, with a notice "Hors ligne — les cases cochées sont gardées
+  sur cet appareil", and the menu (settings) is disabled.
+- Every tap goes to an outbox in `localStorage` first (latest value per box), then is sent; offline
+  it stays queued (and shown, also after an app restart) and is sent when the server answers again
+  (retry every 15 s and on the `online` event), before data is reloaded. Sends are serialised so
+  a newer tap is never overwritten by an older one.
+- A queued tap is dropped only when the app itself refuses it (JSON error code: item deleted,
+  period removed) or it is older than yesterday; proxy errors (app restarting) keep it queued.
+- API calls time out after 10 s (Wi-Fi up, no route).
+
 ### PWA
 
 - Reuse the existing manifest (name "Mes soins"), icons and meta tags, served from `public/`.
-- Hand-written network-first service worker for the app shell (static assets, pages); `/api/*`
-  is never cached.
+- Hand-written service worker: pages network-first (5 s timeout, then cache; an offline page with
+  a link home when a page was never cached), `/_next/static` and icons cache-first, home page
+  precached at install; `/api/*` and `/login` are never cached.
 
 ### Deployment
 

@@ -31,6 +31,8 @@ HTTPS is mandatory for a PWA (service worker). The ISP blocks inbound ports 80 a
   (Matin, Midi, Souper, Coucher). Day navigation is hidden for now (`DATE_NAVIGATION` flag).
 - **Follow-ups** (suivis): a care item can have follow-up steps for some of its periods; each tap
   is one step, shown as `N/M` on orange with the next follow-up's text, green ✓ when all are done.
+- **Offline (degraded)**: the day's list keeps working without a connection; taps are kept on
+  the device and sent to the server when it is reachable again. Settings need the connection.
 - **Settings** (hamburger icon, top-left): add, edit, delete and reorder care items and their
   follow-ups.
 - **Access code**: typed once per device, remembered for 400 days (renewed on each use).
