@@ -6,7 +6,7 @@ import { addDays, formatDateTitle, todayIso } from "@/lib/dates";
 import { PERIOD_LABELS, PERIODS, type Period } from "@/lib/periods";
 import { ApiError, fetchCareItems, fetchChecks, putCheck } from "./api";
 import { checkKey, pendingKey, toDayData, visibleDayData, type DayData, type PendingToggles } from "./dayState";
-import { GearIcon } from "./GearIcon";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, GearIcon } from "../icons";
 import styles from "./DayView.module.css";
 
 const REFRESH_MS = 60_000;
@@ -113,11 +113,11 @@ export default function DayView() {
             onClick={() => setDate(addDays(date, -1))}
             aria-label="Jour précédent"
           >
-            ◀
+            <ChevronLeftIcon />
           </button>
           <h1 className={styles.title}>{formatDateTitle(date)}</h1>
           <button className={styles.arrow} onClick={() => setDate(addDays(date, 1))} aria-label="Jour suivant">
-            ▶
+            <ChevronRightIcon />
           </button>
         </div>
         <button
@@ -182,7 +182,7 @@ export default function DayView() {
                         aria-pressed={done}
                         aria-label={`${item.name} — ${PERIOD_LABELS[period]}`}
                       >
-                        {done ? "✓" : ""}
+                        {done && <CheckIcon />}
                       </button>
                     </td>
                   );

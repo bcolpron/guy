@@ -12,6 +12,7 @@ import {
   reorderCareItems,
   updateCareItem,
 } from "../home/api";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon } from "../icons";
 import { CareItemForm } from "./CareItemForm";
 import styles from "./settings.module.css";
 
@@ -73,7 +74,7 @@ export default function SettingsView() {
     <main className={styles.page}>
       <header className={styles.header}>
         <Link href="/" className={styles.back}>
-          ← Retour
+          <ArrowLeftIcon /> Retour
         </Link>
         <h1 className={styles.title}>Paramètres</h1>
       </header>
@@ -130,7 +131,7 @@ export default function SettingsView() {
                   disabled={index === 0}
                   aria-label="Monter"
                 >
-                  ↑
+                  <ArrowUpIcon />
                 </button>
                 <button
                   className={styles.icon}
@@ -138,7 +139,7 @@ export default function SettingsView() {
                   disabled={index === items.length - 1}
                   aria-label="Descendre"
                 >
-                  ↓
+                  <ArrowDownIcon />
                 </button>
                 <button className={styles.secondary} onClick={() => setEditing({ mode: "edit", item })}>
                   Modifier

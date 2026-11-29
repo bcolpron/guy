@@ -27,6 +27,13 @@
   text-align: center;
 }
 
+.arrow,
+.check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .arrow {
   width: 3.5rem;
   height: 3.5rem;
