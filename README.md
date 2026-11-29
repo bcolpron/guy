@@ -56,7 +56,7 @@ ACCESS_CODE=test SESSION_SECRET=dev npm run dev   # http://localhost:3000, code 
 | Variable | Purpose |
 |---|---|
 | `DUCKDNS_SUBDOMAIN`, `DUCKDNS_TOKEN` | DuckDNS hostname and API token (IP updates + certificates) |
-| `ACCESS_CODE` | Code typed once on each device. Changing it logs every device out |
+| `ACCESS_CODE` | Code typed once on each device — use 8+ characters, not a short PIN (the app is on the internet). Changing it logs every device out |
 | `SESSION_SECRET` | Random secret signing the session cookie (`openssl rand -hex 32`) |
 
 ## Deploy
@@ -84,10 +84,11 @@ The app is served at https://bcolpron.duckdns.org:8001.
 > The repo is public: never commit `.env` or any personal data (medications, schedules).
 > That data lives on the server only, in the `data` Docker volume.
 
-Backup the database:
+Backup the database (consistent snapshot, includes changes still in the WAL file):
 
 ```sh
-docker compose cp app:/data/guy.db ./guy-backup.db
+docker compose exec app node -e "require('better-sqlite3')('/data/guy.db').backup('/data/backup.db').then(() => process.exit())"
+docker compose cp app:/data/backup.db ./guy-backup.db
 ```
 
 ## Install on the iPad

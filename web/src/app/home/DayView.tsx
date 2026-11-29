@@ -2,42 +2,49 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CareItem } from "@/lib/careItems";
 import { addDays, formatDateTitle, todayIso } from "@/lib/dates";
 import { PERIOD_LABELS, PERIODS, type Period } from "@/lib/periods";
 import { ApiError, fetchCareItems, fetchChecks, putCheck } from "./api";
+import { checkKey, pendingKey, toDayData, visibleDayData, type DayData, type PendingToggles } from "./dayState";
 import { GearIcon } from "./GearIcon";
 import styles from "./DayView.module.css";
 
 const REFRESH_MS = 60_000;
+const RETRY_MS = 5_000;
 const BANNER_MS = 6_000;
-const key = (careItemId: number, period: Period) => `${careItemId}:${period}`;
 
 export default function DayView() {
   const [today, setToday] = useState(todayIso);
   const [date, setDate] = useState(today);
-  const [items, setItems] = useState<CareItem[] | null>(null);
-  const [checks, setChecks] = useState<Set<string>>(new Set());
+  const [data, setData] = useState<DayData | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const dateRef = useRef(date);
+  const pending = useRef<PendingToggles>(new Map());
 
   const load = useCallback(async (forDate: string) => {
     try {
-      const [loadedItems, loadedChecks] = await Promise.all([fetchCareItems(), fetchChecks(forDate)]);
+      const [items, checks] = await Promise.all([fetchCareItems(), fetchChecks(forDate)]);
       if (dateRef.current !== forDate) return; // the user moved to another day meanwhile
-      setItems(loadedItems);
-      setChecks(new Set(loadedChecks.map((c) => key(c.careItemId, c.period))));
+      setData(toDayData(forDate, items, checks, pending.current));
+      setLoadFailed(false);
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) setBanner("Connexion au serveur impossible");
+      if (dateRef.current !== forDate) return;
+      if (!(error instanceof ApiError && error.status === 401)) setLoadFailed(true);
     }
   }, []);
 
   useEffect(() => {
     dateRef.current = date;
-    // Data fetching: state is only set after the request resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     load(date);
   }, [date, load]);
+
+  // A failed load is retried quickly (e.g. Wi-Fi still reconnecting when the iPad wakes up).
+  useEffect(() => {
+    if (!loadFailed) return;
+    const timer = setTimeout(() => load(dateRef.current), RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [loadFailed, load]);
 
   // Pick up changes made on another device, and roll over to the new day at midnight.
   useEffect(() => {
@@ -66,23 +73,30 @@ export default function DayView() {
   }, [banner]);
 
   const readOnly = date > today;
+  // Only data loaded for the displayed date is shown: never yesterday's ticks under today's title.
+  const view = visibleDayData(data, date);
 
   async function toggle(careItemId: number, period: Period) {
-    if (readOnly) return;
-    const k = key(careItemId, period);
-    const done = !checks.has(k);
+    if (readOnly || !view) return;
+    const key = checkKey(careItemId, period);
+    const pKey = pendingKey(date, careItemId, period);
+    const done = !view.checks.has(key);
     const apply = (value: boolean) =>
-      setChecks((current) => {
-        const next = new Set(current);
-        if (value) next.add(k);
-        else next.delete(k);
-        return next;
+      setData((current) => {
+        if (!current || current.date !== date) return current;
+        const checks = new Set(current.checks);
+        if (value) checks.add(key);
+        else checks.delete(key);
+        return { ...current, checks };
       });
 
+    pending.current.set(pKey, done);
     apply(done);
     try {
       await putCheck({ date, careItemId, period, done });
+      pending.current.delete(pKey);
     } catch (error) {
+      pending.current.delete(pKey);
       apply(!done);
       setBanner("Non enregistré — vérifiez la connexion");
       if (error instanceof ApiError && error.status === 404) load(date);
@@ -124,7 +138,13 @@ export default function DayView() {
         </p>
       )}
 
-      {items === null ? null : items.length === 0 ? (
+      {!view ? (
+        loadFailed && (
+          <p className={styles.banner} role="alert">
+            Connexion au serveur impossible — nouvel essai en cours…
+          </p>
+        )
+      ) : view.items.length === 0 ? (
         <div className={styles.empty}>
           <p>Aucun soin pour l&apos;instant.</p>
           <Link href="/settings" className={styles.emptyLink}>
@@ -144,7 +164,7 @@ export default function DayView() {
             </tr>
           </thead>
           <tbody>
-            {items.map((item) => (
+            {view.items.map((item) => (
               <tr key={item.id}>
                 <td className={styles.nameCell}>
                   <div className={styles.name}>{item.name}</div>
@@ -152,7 +172,7 @@ export default function DayView() {
                 </td>
                 {PERIODS.map((period) => {
                   if (!item.periods.includes(period)) return <td key={period} />;
-                  const done = checks.has(key(item.id, period));
+                  const done = view.checks.has(checkKey(item.id, period));
                   return (
                     <td key={period} className={styles.checkCell}>
                       <button

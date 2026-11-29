@@ -160,19 +160,47 @@
   opacity: 0.4;
 }
 
+/* Phones (e.g. a relative checking remotely): keep the name column readable, no sideways scroll. */
 @media (max-width: 40rem) {
+  .page {
+    padding: 0.5rem;
+  }
   .header {
-    padding: 0 2.5rem;
+    padding: 0 2.25rem;
+  }
+  .nav {
+    gap: 0.4rem;
   }
   .title {
-    font-size: 1.4rem;
+    font-size: 1.1rem;
+  }
+  .arrow {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.1rem;
+  }
+  .table th,
+  .table td {
+    padding: 0.5rem 0.15rem;
+  }
+  .table .nameCell {
+    padding-left: 0.6rem;
+  }
+  .name {
+    font-size: 0.95rem;
+  }
+  .details {
+    font-size: 0.75rem;
   }
   .periodHead {
-    width: 4.25rem;
-    font-size: 0.8rem;
+    width: 2.9rem;
+    font-size: 0.6rem;
   }
   .check {
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.4rem;
+    border-width: 2px;
+    border-radius: 0.6rem;
   }
 }

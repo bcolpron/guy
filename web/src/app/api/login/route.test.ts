@@ -51,6 +51,20 @@ test("wrong code is rejected after a delay, without cookie", async () => {
   expect(response.headers.get("set-cookie")).toBeNull();
 });
 
+test("concurrent wrong codes are slowed down one after the other, not in parallel", async () => {
+  vi.useFakeTimers();
+  const settled: number[] = [];
+  const first = login("0000").then((r) => (settled.push(1), r));
+  const second = login("1111").then((r) => (settled.push(2), r));
+
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(settled).toEqual([1]);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(settled).toEqual([1, 2]);
+  expect((await first).status).toBe(401);
+  expect((await second).status).toBe(401);
+});
+
 test("missing env config refuses every login", async () => {
   vi.stubEnv("ACCESS_CODE", "");
   const response = await login("");
