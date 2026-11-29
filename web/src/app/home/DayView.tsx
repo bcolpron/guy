@@ -6,9 +6,11 @@ import { addDays, formatDateTitle, todayIso } from "@/lib/dates";
 import { PERIOD_LABELS, PERIODS, type Period } from "@/lib/periods";
 import { ApiError, fetchCareItems, fetchChecks, putCheck } from "./api";
 import { checkKey, pendingKey, toDayData, visibleDayData, type DayData, type PendingToggles } from "./dayState";
-import { GearIcon } from "./GearIcon";
+import { MenuIcon } from "./MenuIcon";
 import styles from "./DayView.module.css";
 
+// Day navigation (◀ ▶ "Aujourd'hui") is hidden for now; it may come back soon.
+const DATE_NAVIGATION = false;
 const REFRESH_MS = 60_000;
 const RETRY_MS = 5_000;
 const BANNER_MS = 6_000;
@@ -107,30 +109,36 @@ export default function DayView() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.nav}>
-          <button
-            className={styles.arrow}
-            onClick={() => setDate(addDays(date, -1))}
-            aria-label="Jour précédent"
-          >
-            {/* U+FE0E: text (not emoji) presentation */}
-            {"◀︎"}
-          </button>
-          <h1 className={styles.title}>{formatDateTitle(date)}</h1>
-          <button className={styles.arrow} onClick={() => setDate(addDays(date, 1))} aria-label="Jour suivant">
-            {"▶︎"}
-          </button>
-        </div>
-        <button
-          className={styles.today}
-          onClick={() => setDate(today)}
-          style={{ visibility: date === today ? "hidden" : "visible" }}
-        >
-          Aujourd&apos;hui
-        </button>
-        <Link href="/settings" className={styles.settings} aria-label="Paramètres">
-          <GearIcon />
+        <Link href="/settings" className={styles.menu} aria-label="Paramètres">
+          <MenuIcon />
         </Link>
+        <div className={styles.nav}>
+          {DATE_NAVIGATION && (
+            <button
+              className={styles.arrow}
+              onClick={() => setDate(addDays(date, -1))}
+              aria-label="Jour précédent"
+            >
+              {/* U+FE0E: text (not emoji) presentation */}
+              {"◀︎"}
+            </button>
+          )}
+          <h1 className={styles.title}>{formatDateTitle(date)}</h1>
+          {DATE_NAVIGATION && (
+            <button className={styles.arrow} onClick={() => setDate(addDays(date, 1))} aria-label="Jour suivant">
+              {"▶︎"}
+            </button>
+          )}
+        </div>
+        {DATE_NAVIGATION && (
+          <button
+            className={styles.today}
+            onClick={() => setDate(today)}
+            style={{ visibility: date === today ? "hidden" : "visible" }}
+          >
+            Aujourd&apos;hui
+          </button>
+        )}
       </header>
 
       {banner && (
@@ -175,7 +183,7 @@ export default function DayView() {
                   if (!item.periods.includes(period)) return <td key={period} />;
                   const done = view.checks.has(checkKey(item.id, period));
                   return (
-                    <td key={period} className={styles.checkCell}>
+                    <td key={period}>
                       <button
                         className={`${styles.check} ${done ? styles.done : ""}`}
                         onClick={() => toggle(item.id, period)}

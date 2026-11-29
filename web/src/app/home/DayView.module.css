@@ -61,10 +61,10 @@
   color: var(--primary);
 }
 
-.settings {
+.menu {
   position: absolute;
   top: 0.25rem;
-  right: 0;
+  left: 0;
   padding: 0.5rem;
   color: var(--muted);
   opacity: 0.6;
@@ -98,36 +98,54 @@
 }
 
 .table {
+  /* Name column first: it gets its natural (one-line) width, at least 40%. Each period column gets
+     up to 15% of what is left, never less than a check box. Rows share the columns via subgrid. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 40fr) repeat(4, minmax(5rem, 15fr));
   width: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
   background: var(--surface);
   border-radius: 1rem;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
   overflow: hidden;
 }
 
-.table th,
-.table td {
-  padding: 0.75rem 0.5rem;
+.table thead,
+.table tbody {
+  display: contents;
+}
+
+.table tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   border-bottom: 1px solid var(--border);
 }
 
-.table tbody tr:last-child td {
+.table tbody tr:last-child {
   border-bottom: none;
 }
 
+.table th,
+.table td {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0.5rem;
+}
+
 .periodHead {
-  width: 5.5rem;
   font-size: 1rem;
   color: var(--muted);
   font-weight: 600;
 }
 
 .table .nameCell {
+  flex-direction: column;
+  align-items: stretch;
   padding-left: 1rem;
   overflow-wrap: anywhere;
+  /* A very long name wraps rather than squeezing the period columns below a check box. */
+  max-width: calc(min(100vw, 64rem) - 23rem);
 }
 
 .name {
@@ -139,10 +157,6 @@
   margin-top: 0.25rem;
   font-size: 0.9rem;
   color: var(--muted);
-}
-
-.checkCell {
-  text-align: center;
 }
 
 .check {
@@ -190,12 +204,16 @@
     height: 2.5rem;
     font-size: 1.1rem;
   }
+  .table {
+    grid-template-columns: minmax(max-content, 40fr) repeat(4, minmax(2.9rem, 15fr));
+  }
   .table th,
   .table td {
     padding: 0.5rem 0.15rem;
   }
   .table .nameCell {
     padding-left: 0.6rem;
+    max-width: calc(100vw - 13.5rem);
   }
   .name {
     font-size: 0.95rem;
@@ -204,7 +222,6 @@
     font-size: 0.75rem;
   }
   .periodHead {
-    width: 2.9rem;
     font-size: 0.6rem;
   }
   .check {

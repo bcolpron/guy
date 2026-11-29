@@ -102,8 +102,7 @@ from an item leaves stale checks harmlessly ignored.
 ### Home page (`/`)
 
 ```
-                     ◀   Dimanche 29 novembre 2026   ▶          ⚙
-                              [ Aujourd'hui ]
+  ☰                       Dimanche 29 novembre 2026
  ┌──────────────────────────┬────────┬────────┬────────┬─────────┐
  │                          │ Matin  │ Midi   │ Souper │ Coucher │
  ├──────────────────────────┼────────┼────────┼────────┼─────────┤
@@ -115,10 +114,13 @@ from an item leaves stale checks harmlessly ignored.
 
 - Title: full French date (`Intl.DateTimeFormat('fr-CA', { weekday, day, month, year })`,
   capitalised).
-- ◀ disabled on today; "Aujourd'hui" button hidden or disabled on today.
-- Gear icon top-right, discreet, links to `/settings`.
+- Day navigation (◀ ▶, "Aujourd'hui") is hidden for now (`DATE_NAVIGATION` flag in `DayView`);
+  it may come back. When shown, past days are viewable read-only.
+- Hamburger icon top-left, discreet, links to `/settings`.
 - Rows = care items (name, details smaller and paler); columns = 4 periods; a large tap target
   only where the item is scheduled. Ticked = green with ✓.
+- Column widths: the name column has priority (its one-line width, at least 40%); each period
+  column takes up to 15% of the rest, never less than a check box.
 - Future days: read-only (boxes visible but not tappable, visually muted).
 - Toggle is optimistic; on failure the box reverts and a visible French message is shown
   ("Non enregistré — vérifiez la connexion").
