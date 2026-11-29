@@ -33,16 +33,32 @@ HTTPS is mandatory for a PWA (service worker). The ISP blocks inbound ports 80 a
 | `app/` | The PWA (static files for now) |
 | `nginx/default.conf` | nginx config (no-cache on service worker / manifest) |
 | `scripts/generate-icons.py` | Regenerates `app/icons/*.png` (no dependencies) |
+| `scripts/deploy.sh` | Pulls and restarts the stack on `solo` |
 
-## Deploy (on `solo`)
+## Deploy
+
+The server (`solo`) holds a clone of this repo in `~/guy` (public repo, read-only HTTPS clone).
+
+First time only, on `solo`:
 
 ```sh
+git clone https://github.com/bcolpron/guy.git ~/guy
+cd ~/guy
 cp .env.example .env    # then put the real DuckDNS token in .env
 docker compose up -d
-docker compose logs -f traefik   # first start: wait for the certificate to be issued
+docker compose logs -f traefik   # wait for the certificate to be issued
 ```
 
-Then open https://bcolpron.duckdns.org:8001.
+Afterwards, from the dev machine, push to `main` then:
+
+```sh
+./scripts/deploy.sh     # git pull + docker compose up -d on solo
+```
+
+The app is served at https://bcolpron.duckdns.org:8001.
+
+> The repo is public: never commit `.env` or any personal data (medications, schedules).
+> That data lives on the server only.
 
 ## Install on the iPad
 
