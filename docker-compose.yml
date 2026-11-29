@@ -1,0 +1,46 @@
+services:
+  # Reverse proxy terminating TLS on port 8001 (80/443 are blocked by the ISP).
+  # Certificates come from Let's Encrypt via the DNS-01 challenge on DuckDNS.
+  traefik:
+    image: traefik:v3.6
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.websecure.address=:8001
+      - --certificatesresolvers.duckdns.acme.dnschallenge=true
+      - --certificatesresolvers.duckdns.acme.dnschallenge.provider=duckdns
+      - --certificatesresolvers.duckdns.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53
+      - --certificatesresolvers.duckdns.acme.storage=/letsencrypt/acme.json
+    environment:
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?DUCKDNS_TOKEN is required}
+    ports:
+      - "8001:8001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+
+  # Static PWA (prototype). Will be replaced by an app server later.
+  app:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./app:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.app.rule=Host(`${DUCKDNS_SUBDOMAIN:?DUCKDNS_SUBDOMAIN is required}.duckdns.org`)
+      - traefik.http.routers.app.entrypoints=websecure
+      - traefik.http.routers.app.tls.certresolver=duckdns
+
+  # Keeps the DuckDNS record pointing at the current home public IP.
+  duckdns:
+    image: lscr.io/linuxserver/duckdns:latest
+    restart: unless-stopped
+    environment:
+      SUBDOMAINS: ${DUCKDNS_SUBDOMAIN}
+      TOKEN: ${DUCKDNS_TOKEN}
+      TZ: America/Toronto
+
+volumes:
+  letsencrypt:

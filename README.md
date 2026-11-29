@@ -24,3 +24,29 @@ HTTPS is mandatory for a PWA (service worker). The ISP blocks inbound ports 80 a
 
 > The certificate is issued for `bcolpron.duckdns.org` only. Other hostnames pointing to the same
 > IP (e.g. a No-IP name) will work at the network level but show a certificate error.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `docker-compose.yml` | Traefik (TLS on :8001), nginx app, DuckDNS IP updater |
+| `app/` | The PWA (static files for now) |
+| `nginx/default.conf` | nginx config (no-cache on service worker / manifest) |
+| `scripts/generate-icons.py` | Regenerates `app/icons/*.png` (no dependencies) |
+
+## Deploy (on `solo`)
+
+```sh
+cp .env.example .env    # then put the real DuckDNS token in .env
+docker compose up -d
+docker compose logs -f traefik   # first start: wait for the certificate to be issued
+```
+
+Then open https://bcolpron.duckdns.org:8001.
+
+## Install on the iPad
+
+1. Open the URL in **Safari**.
+2. Share → **Add to Home Screen**.
+3. Launch it from the home screen icon (the page shows "Mode application").
+4. Optional: *Settings → Accessibility → Guided Access* to lock the iPad on the app.
