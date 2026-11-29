@@ -200,7 +200,17 @@ export default function DayView() {
                         aria-pressed={done}
                         aria-label={`${item.name} — ${PERIOD_LABELS[period]}`}
                       >
-                        {done ? "✓" : inProgress ? `${steps}/${total}` : ""}
+                        {done ? (
+                          "✓"
+                        ) : inProgress ? (
+                          // One inline box so N and "/M" share a baseline.
+                          <span>
+                            {steps}
+                            <span className={styles.stepsTotal}>/{total}</span>
+                          </span>
+                        ) : (
+                          ""
+                        )}
                       </button>
                       {nextFollowUp && <div className={styles.followUp}>{nextFollowUp.text}</div>}
                     </td>

@@ -184,7 +184,11 @@
 .check.inProgress {
   border-color: var(--pending);
   background: var(--pending);
-  font-size: 1.4rem;
+}
+
+/* N (steps done) at the check mark's size, "/M" smaller. */
+.stepsTotal {
+  font-size: 0.45em;
 }
 
 /* The box stays vertically centred (aligned with its row) whether or not a follow-up text sits below it:
@@ -260,9 +264,6 @@
     font-size: 1.4rem;
     border-width: 2px;
     border-radius: 0.6rem;
-  }
-  .check.inProgress {
-    font-size: 0.9rem;
   }
   .followUp {
     font-size: 0.6rem;
