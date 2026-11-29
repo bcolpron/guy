@@ -25,15 +25,39 @@ HTTPS is mandatory for a PWA (service worker). The ISP blocks inbound ports 80 a
 > The certificate is issued for `bcolpron.duckdns.org` only. Other hostnames pointing to the same
 > IP (e.g. a No-IP name) will work at the network level but show a certificate error.
 
+## Features
+
+- **Home**: today's date, one row per care item, one large check box per scheduled period
+  (Matin, Midi, Souper, Coucher). Navigate to future days (read-only), back to "Aujourd'hui".
+- **Settings** (gear icon): add, edit, delete and reorder care items.
+- **Access code**: typed once per device, remembered for 400 days (renewed on each use).
+
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `docker-compose.yml` | Traefik (TLS on :8001), nginx app, DuckDNS IP updater |
-| `app/` | The PWA (static files for now) |
-| `nginx/default.conf` | nginx config (no-cache on service worker / manifest) |
-| `scripts/generate-icons.py` | Regenerates `app/icons/*.png` (no dependencies) |
-| `scripts/deploy.sh` | Pulls and restarts the stack on `solo` |
+| `web/` | Next.js app (pages, JSON API, SQLite data layer) — see `web/src/lib` for the domain |
+| `docker-compose.yml` | Traefik (TLS on :8001), the app, DuckDNS IP updater |
+| `scripts/deploy.sh` | Pulls, rebuilds and restarts the stack on `solo` |
+| `scripts/generate-icons.py` | Regenerates `web/public/icons/*.png` (no dependencies) |
+| `docs/superpowers/` | Design and implementation plan |
+
+## Development
+
+```sh
+cd web
+npm install
+npm test                                   # unit tests (Vitest)
+ACCESS_CODE=test SESSION_SECRET=dev npm run dev   # http://localhost:3000, code "test"
+```
+
+## Configuration (`.env`, never committed)
+
+| Variable | Purpose |
+|---|---|
+| `DUCKDNS_SUBDOMAIN`, `DUCKDNS_TOKEN` | DuckDNS hostname and API token (IP updates + certificates) |
+| `ACCESS_CODE` | Code typed once on each device. Changing it logs every device out |
+| `SESSION_SECRET` | Random secret signing the session cookie (`openssl rand -hex 32`) |
 
 ## Deploy
 
@@ -44,25 +68,31 @@ First time only, on `solo`:
 ```sh
 git clone https://github.com/bcolpron/guy.git ~/guy
 cd ~/guy
-cp .env.example .env    # then put the real DuckDNS token in .env
-docker compose up -d
+cp .env.example .env    # then fill in the values
+docker compose up -d --build
 docker compose logs -f traefik   # wait for the certificate to be issued
 ```
 
 Afterwards, from the dev machine, push to `main` then:
 
 ```sh
-./scripts/deploy.sh     # git pull + docker compose up -d on solo
+./scripts/deploy.sh     # git pull + docker compose up -d --build on solo
 ```
 
 The app is served at https://bcolpron.duckdns.org:8001.
 
 > The repo is public: never commit `.env` or any personal data (medications, schedules).
-> That data lives on the server only.
+> That data lives on the server only, in the `data` Docker volume.
+
+Backup the database:
+
+```sh
+docker compose cp app:/data/guy.db ./guy-backup.db
+```
 
 ## Install on the iPad
 
 1. Open the URL in **Safari**.
 2. Share → **Add to Home Screen**.
-3. Launch it from the home screen icon (the page shows "Mode application").
+3. Launch it from the home screen icon and type the access code once.
 4. Optional: *Settings → Accessibility → Guided Access* to lock the iPad on the app.

@@ -20,15 +20,18 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - letsencrypt:/letsencrypt
 
-  # Static PWA (prototype). Will be replaced by an app server later.
+  # The Next.js app (pages + JSON API + SQLite database in the "data" volume).
   app:
-    image: nginx:1.27-alpine
+    build: ./web
     restart: unless-stopped
+    environment:
+      ACCESS_CODE: ${ACCESS_CODE:?ACCESS_CODE is required}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
     volumes:
-      - ./app:/usr/share/nginx/html:ro
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - data:/data
     labels:
       - traefik.enable=true
+      - traefik.http.services.app.loadbalancer.server.port=3000
       - traefik.http.routers.app.rule=Host(`${DUCKDNS_SUBDOMAIN:?DUCKDNS_SUBDOMAIN is required}.duckdns.org`)
       - traefik.http.routers.app.entrypoints=websecure
       - traefik.http.routers.app.tls.certresolver=duckdns
@@ -53,3 +56,4 @@ services:
 
 volumes:
   letsencrypt:
+  data:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 BLUE = (31, 111, 235)
 WHITE = (255, 255, 255)
-OUT = Path(__file__).resolve().parent.parent / "app" / "icons"
+OUT = Path(__file__).resolve().parent.parent / "web" / "public" / "icons"
 
 
 def pixel(x: int, y: int, size: int) -> tuple[int, int, int]:
